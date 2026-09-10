@@ -12,6 +12,7 @@ export default function HomepagePage() {
     hero_button_text: "",
     hero_button_link: "",
     hero_image: "",
+    hero_enabled: true,
   });
 
   useEffect(() => {
@@ -21,11 +22,17 @@ export default function HomepagePage() {
   async function fetchHomepage() {
     setLoading(true);
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("homepage")
       .select("*")
       .limit(1)
       .maybeSingle();
+
+    if (error) {
+      alert(error.message);
+      setLoading(false);
+      return;
+    }
 
     if (data) {
       setForm({
@@ -34,6 +41,7 @@ export default function HomepagePage() {
         hero_button_text: data.hero_button_text || "",
         hero_button_link: data.hero_button_link || "",
         hero_image: data.hero_image || "",
+        hero_enabled: data.hero_enabled ?? true,
       });
     }
 
@@ -73,6 +81,8 @@ export default function HomepagePage() {
   }
 
   async function handleSave() {
+    setLoading(true);
+
     const { data } = await supabase
       .from("homepage")
       .select("id")
@@ -90,6 +100,7 @@ export default function HomepagePage() {
           hero_button_text: form.hero_button_text,
           hero_button_link: form.hero_button_link,
           hero_image: form.hero_image,
+          hero_enabled: form.hero_enabled,
         })
         .eq("id", data.id));
     } else {
@@ -101,8 +112,11 @@ export default function HomepagePage() {
           hero_button_text: form.hero_button_text,
           hero_button_link: form.hero_button_link,
           hero_image: form.hero_image,
+          hero_enabled: form.hero_enabled,
         }));
     }
+
+    setLoading(false);
 
     if (error) {
       alert(error.message);
@@ -115,7 +129,8 @@ export default function HomepagePage() {
   if (loading) {
     return <p>Loading Homepage...</p>;
   }
-    return (
+
+  return (
     <div className="max-w-5xl">
       <h1 className="mb-8 text-3xl font-bold">
         Homepage Settings
@@ -127,6 +142,56 @@ export default function HomepagePage() {
           <h2 className="mb-4 text-xl font-semibold">
             Hero Section
           </h2>
+
+          {/* HERO ON / OFF */}
+          <div className="mb-6 flex items-center justify-between rounded-xl border bg-gray-50 p-4">
+            <div>
+              <p className="font-semibold text-gray-900">
+                Hero Banner
+              </p>
+
+              <p className="text-sm text-gray-500">
+  {form.hero_enabled
+    ? "The hero banner is currently active on your website."
+    : "The hero banner is currently inactive on your website."}
+</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  hero_enabled: !prev.hero_enabled,
+                }))
+              }
+              className={`relative h-7 w-14 rounded-full transition ${
+                form.hero_enabled
+                  ? "bg-green-500"
+                  : "bg-gray-300"
+              }`}
+            >
+              <span
+                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${
+                  form.hero_enabled
+                    ? "left-8"
+                    : "left-1"
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="mb-6">
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-medium ${
+                form.hero_enabled
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
+            >
+              {form.hero_enabled ? "🟢 SHOW ON WEBSITE" : "🔴 HIDE FROM WEBSITE"}
+            </span>
+          </div>
 
           <div className="grid gap-6">
 
@@ -202,7 +267,6 @@ export default function HomepagePage() {
                 />
               )}
             </div>
-
           </div>
         </div>
 
