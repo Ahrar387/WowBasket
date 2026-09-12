@@ -1,7 +1,8 @@
 import { supabase } from "./supabase";
 import type { Product, ProductCard, ProductFilters, PaginatedResponse } from "@/types";
 
-const CARD_COLS = "id,name,slug,image,category,brand,price,original_price,discount_percent,rating,review_count,affiliate_url,affiliate_store,badge,in_stock,featured,trending";
+const CARD_COLS =
+  "id,name,slug,image,product_images,slider_enabled,slider_interval,category,brand,price,original_price,discount_percent,rating,review_count,affiliate_url,affiliate_store,badge,in_stock,featured,trending";
 const PAGE_SIZE = 12;
 
 export async function getProducts(filters: ProductFilters = {}): Promise<PaginatedResponse<ProductCard>> {

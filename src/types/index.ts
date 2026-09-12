@@ -6,6 +6,9 @@ export interface Product {
   slug: string;
   description: string;
   image: string;
+  product_images?: string[];
+slider_enabled?: boolean;
+slider_interval?: number;
   category: Category;
   brand: string;
   price: number;
