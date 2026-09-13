@@ -365,9 +365,8 @@ export default function AddProductPage() {
           </button>
 
           <p className="mt-2 text-xs text-gray-500">
-            Har image ko alag se add kar sakte ho. Pehli
-            image automatically Main Image banegi.
-          </p>
+  Add, remove, or select a main image for this product.
+</p>
         </div>
 
         {/* Slider Settings */}
