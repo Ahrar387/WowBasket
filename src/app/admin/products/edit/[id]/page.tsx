@@ -6,6 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Plus, X, Star } from "lucide-react";
 
+type PriceDisplayMode = "price" | "more_info";
+
 export default function EditProductPage() {
   const params = useParams();
   const router = useRouter();
@@ -21,30 +23,48 @@ export default function EditProductPage() {
     category: "",
     brand: "",
     description: "",
+
+    // Price
+    price: 0,
+    price_display_mode: "price" as PriceDisplayMode,
+
     image: "",
     product_images: [] as string[],
+
     slider_enabled: false,
     slider_interval: 5,
+
     affiliate_store: "Other",
     affiliate_url: "",
+
     featured: false,
     trending: false,
     in_stock: true,
   });
 
+  const productId =
+    typeof params.id === "string"
+      ? params.id
+      : Array.isArray(params.id)
+      ? params.id[0]
+      : "";
+
   useEffect(() => {
-    fetchProduct();
-  }, []);
+    if (productId) {
+      fetchProduct();
+    }
+  }, [productId]);
 
   async function fetchProduct() {
     const { data, error } = await supabase
       .from("products")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", productId)
       .single();
 
     if (error) {
       alert(error.message);
+      setLoading(false);
       return;
     }
 
@@ -57,7 +77,7 @@ export default function EditProductPage() {
       );
     }
 
-    // Old products ke liye existing image ko use karo
+    // Old products ke liye existing image use karo
     if (images.length === 0 && data.image) {
       images = [data.image];
     }
@@ -67,18 +87,30 @@ export default function EditProductPage() {
       category: data.category || "",
       brand: data.brand || "",
       description: data.description || "",
+
+      // Price
+      price: Number(data.price || 0),
+      price_display_mode:
+        data.price_display_mode === "more_info"
+          ? "more_info"
+          : "price",
+
       image: data.image || images[0] || "",
       product_images: images,
+
       slider_enabled: data.slider_enabled === true,
+
       slider_interval:
         data.slider_interval === 3 ||
         data.slider_interval === 5
           ? data.slider_interval
           : 5,
+
       affiliate_store: data.affiliate_store || "Other",
       affiliate_url: data.affiliate_url || "",
-      featured: data.featured || false,
-      trending: data.trending || false,
+
+      featured: data.featured === true,
+      trending: data.trending === true,
       in_stock: data.in_stock ?? true,
     });
 
@@ -92,15 +124,113 @@ export default function EditProductPage() {
   ) {
     const { name, value, type } = e.target;
 
-    setProduct((prev) => ({
-      ...prev,
-      [name]:
-        type === "checkbox"
-          ? (e.target as HTMLInputElement).checked
-          : name === "slider_interval"
-          ? Number(value)
-          : value,
-    }));
+    if (name === "name") {
+      setProduct((prev) => ({
+        ...prev,
+        name: value,
+      }));
+      return;
+    }
+
+    if (name === "category") {
+      setProduct((prev) => ({
+        ...prev,
+        category: value,
+      }));
+      return;
+    }
+
+    if (name === "brand") {
+      setProduct((prev) => ({
+        ...prev,
+        brand: value,
+      }));
+      return;
+    }
+
+    if (name === "description") {
+      setProduct((prev) => ({
+        ...prev,
+        description: value,
+      }));
+      return;
+    }
+
+    if (name === "price") {
+      setProduct((prev) => ({
+        ...prev,
+        price: Number(value),
+      }));
+      return;
+    }
+
+    if (name === "price_display_mode") {
+      setProduct((prev) => ({
+        ...prev,
+        price_display_mode:
+          value === "more_info" ? "more_info" : "price",
+      }));
+      return;
+    }
+
+    if (name === "affiliate_store") {
+      setProduct((prev) => ({
+        ...prev,
+        affiliate_store: value,
+      }));
+      return;
+    }
+
+    if (name === "affiliate_url") {
+      setProduct((prev) => ({
+        ...prev,
+        affiliate_url: value,
+      }));
+      return;
+    }
+
+    if (name === "slider_interval") {
+      setProduct((prev) => ({
+        ...prev,
+        slider_interval: Number(value),
+      }));
+      return;
+    }
+
+    if (name === "slider_enabled") {
+      setProduct((prev) => ({
+        ...prev,
+        slider_enabled:
+          type === "checkbox"
+            ? (e.target as HTMLInputElement).checked
+            : value === "true",
+      }));
+      return;
+    }
+
+    if (name === "featured") {
+      setProduct((prev) => ({
+        ...prev,
+        featured: (e.target as HTMLInputElement).checked,
+      }));
+      return;
+    }
+
+    if (name === "trending") {
+      setProduct((prev) => ({
+        ...prev,
+        trending: (e.target as HTMLInputElement).checked,
+      }));
+      return;
+    }
+
+    if (name === "in_stock") {
+      setProduct((prev) => ({
+        ...prev,
+        in_stock: (e.target as HTMLInputElement).checked,
+      }));
+      return;
+    }
   }
 
   function handleAddImageClick() {
@@ -208,6 +338,16 @@ export default function EditProductPage() {
       return;
     }
 
+    if (
+      product.price_display_mode === "more_info" &&
+      !product.affiliate_url.trim()
+    ) {
+      alert(
+        "For more information select kiya hai, isliye Affiliate URL required hai."
+      );
+      return;
+    }
+
     setSaving(true);
 
     const { error } = await supabase
@@ -217,17 +357,25 @@ export default function EditProductPage() {
         category: product.category,
         brand: product.brand,
         description: product.description,
+
+        // Price
+        price: Number(product.price || 0),
+        price_display_mode: product.price_display_mode,
+
         image: product.image,
         product_images: product.product_images,
+
         slider_enabled: product.slider_enabled,
         slider_interval: product.slider_interval,
+
         affiliate_store: product.affiliate_store,
-        affiliate_url: product.affiliate_url,
+        affiliate_url: product.affiliate_url.trim(),
+
         featured: product.featured,
         trending: product.trending,
         in_stock: product.in_stock,
       })
-      .eq("id", String(params.id));
+      .eq("id", productId);
 
     setSaving(false);
 
@@ -317,6 +465,109 @@ export default function EditProductPage() {
 
         </div>
 
+        {/* Price Display Mode */}
+        <div className="rounded-xl border bg-gray-50 p-5">
+
+          <h3 className="mb-4 text-lg font-semibold">
+            Price Display
+          </h3>
+
+          <div className="grid gap-4 md:grid-cols-2">
+
+            {/* Show Price */}
+            <label
+              className={`cursor-pointer rounded-xl border-2 bg-white p-4 transition ${
+                product.price_display_mode === "price"
+                  ? "border-blue-600 bg-blue-50"
+                  : "border-gray-200"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+
+                <input
+                  type="radio"
+                  name="price_display_mode"
+                  value="price"
+                  checked={
+                    product.price_display_mode === "price"
+                  }
+                  onChange={handleChange}
+                  className="mt-1 h-4 w-4"
+                />
+
+                <div>
+                  <p className="font-semibold text-gray-900">
+                    Show Price
+                  </p>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    Website par actual product price show hoga.
+                  </p>
+                </div>
+
+              </div>
+            </label>
+
+            {/* For More Information */}
+            <label
+              className={`cursor-pointer rounded-xl border-2 bg-white p-4 transition ${
+                product.price_display_mode === "more_info"
+                  ? "border-blue-600 bg-blue-50"
+                  : "border-gray-200"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+
+                <input
+                  type="radio"
+                  name="price_display_mode"
+                  value="more_info"
+                  checked={
+                    product.price_display_mode === "more_info"
+                  }
+                  onChange={handleChange}
+                  className="mt-1 h-4 w-4"
+                />
+
+                <div>
+                  <p className="font-semibold text-gray-900">
+                    For more information
+                  </p>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    Website par price ki jagah
+                    “For more information” show hoga.
+                  </p>
+                </div>
+
+              </div>
+            </label>
+
+          </div>
+        </div>
+
+        {/* Price */}
+        <div>
+          <label className="mb-2 block font-medium">
+            Product Price
+          </label>
+
+          <input
+            type="number"
+            name="price"
+            value={product.price}
+            onChange={handleChange}
+            min="0"
+            className="w-full rounded-lg border p-3"
+            placeholder="Enter price"
+          />
+
+          <p className="mt-2 text-xs text-gray-500">
+            Price database me save rahega. Website par ye
+            tabhi visible hoga jab “Show Price” selected ho.
+          </p>
+        </div>
+
         {/* Product Images */}
         <div>
 
@@ -344,7 +595,6 @@ export default function EditProductPage() {
                     className="overflow-hidden rounded-xl border bg-gray-50"
                   >
 
-                    {/* Image */}
                     <div className="relative">
 
                       <img
@@ -353,7 +603,6 @@ export default function EditProductPage() {
                         className="h-40 w-full bg-white object-contain p-2"
                       />
 
-                      {/* Remove */}
                       <button
                         type="button"
                         onClick={() =>
@@ -367,13 +616,15 @@ export default function EditProductPage() {
 
                     </div>
 
-                    {/* Image Action */}
                     <div className="p-2">
 
                       {product.image === imageUrl ? (
                         <div className="flex items-center justify-center gap-1 text-xs font-semibold text-green-600">
+
                           <Star className="h-3.5 w-3.5 fill-green-500" />
+
                           Main Image
+
                         </div>
                       ) : (
                         <button
@@ -388,6 +639,7 @@ export default function EditProductPage() {
                       )}
 
                     </div>
+
                   </div>
                 )
               )}
@@ -410,8 +662,8 @@ export default function EditProductPage() {
           </button>
 
           <p className="mt-2 text-xs text-gray-500">
-  Manage product images and set your preferred main image.
-</p>
+            Manage product images and set your preferred main image.
+          </p>
 
         </div>
 
@@ -499,12 +751,29 @@ export default function EditProductPage() {
               onChange={handleChange}
               className="w-full rounded-lg border p-3"
             >
-              <option>Amazon</option>
-              <option>Flipkart</option>
-              <option>Myntra</option>
-              <option>Ajio</option>
-              <option>Meesho</option>
-              <option>Other</option>
+              <option value="Amazon">
+                Amazon
+              </option>
+
+              <option value="Flipkart">
+                Flipkart
+              </option>
+
+              <option value="Myntra">
+                Myntra
+              </option>
+
+              <option value="Ajio">
+                Ajio
+              </option>
+
+              <option value="Meesho">
+                Meesho
+              </option>
+
+              <option value="Other">
+                Other
+              </option>
             </select>
           </div>
 
@@ -521,6 +790,11 @@ export default function EditProductPage() {
               placeholder="https://..."
               className="w-full rounded-lg border p-3"
             />
+
+            <p className="mt-2 text-xs text-gray-500">
+              “For more information” select karne par
+              ye affiliate link required hoga.
+            </p>
           </div>
 
         </div>
@@ -529,33 +803,42 @@ export default function EditProductPage() {
         <div className="flex flex-wrap gap-6">
 
           <label className="flex items-center gap-2">
+
             <input
               type="checkbox"
               name="featured"
               checked={product.featured}
               onChange={handleChange}
             />
+
             Featured
+
           </label>
 
           <label className="flex items-center gap-2">
+
             <input
               type="checkbox"
               name="trending"
               checked={product.trending}
               onChange={handleChange}
             />
+
             Trending
+
           </label>
 
           <label className="flex items-center gap-2">
+
             <input
               type="checkbox"
               name="in_stock"
               checked={product.in_stock}
               onChange={handleChange}
             />
+
             In Stock
+
           </label>
 
         </div>

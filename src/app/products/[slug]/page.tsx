@@ -92,6 +92,20 @@ export default async function ProductDetailPage({
   const rating = product.rating ?? 0;
 
   /*
+    Price Display Mode
+
+    price:
+    Show actual product price
+
+    more_info:
+    Show "For more information"
+  */
+  const priceDisplayMode =
+    (product as {
+      price_display_mode?: "price" | "more_info";
+    }).price_display_mode ?? "price";
+
+  /*
     Product gallery images
 
     New products:
@@ -276,12 +290,22 @@ export default async function ProductDetailPage({
             </div>
           )}
 
-          {/* Price */}
+          {/* Price / More Information */}
 
           <div className="card p-5">
-            <span className="text-4xl font-extrabold text-gray-900">
-              {formatPrice(product.price)}
-            </span>
+            {priceDisplayMode === "more_info" ? (
+              <a
+                href={product.affiliate_url}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+className="block rounded-xl border-2 border-red-600 bg-red-600 px-5 py-4 text-2xl font-extrabold text-white transition-all hover:border-red-700 hover:bg-red-700 sm:text-3xl"              >
+                For more information
+              </a>
+            ) : (
+              <span className="text-4xl font-extrabold text-gray-900">
+                {formatPrice(product.price)}
+              </span>
+            )}
           </div>
 
           {/* Features */}
